@@ -35,6 +35,7 @@ Cite as FR-N.
 | FR-26 | Shop integration: licenses issued and renewed on purchase | Carl, 2026-11-08 (`add-vendor-tool` explore) | Open; after FR-24, FR-22. Reopens PDR-0030, PDR-0031, PDR-0032, PDR-0033, PDR-0039 |
 | FR-27 | Ctrl+C cancels the current action in the vendor tool | Carl, 2026-11-08 (`add-vendor-tool` update) | Open. `/cancel` stays (design.md Q61, ADR-0020) |
 | FR-28 | Show a previously issued key string again | Carl, 2026-11-11 (`add-vendor-tool` apply) | Open; after `add-vendor-tool`. Reverses PDR-0033 (key strings not stored) |
+| FR-29 | Start the demo site from an Aspire host | Carl, 2026-12-11 | Taken up by `add-sample-aspire-host` (design.md Q1 to Q6); applied after `add-sample-package` is archived |
 
 ## FR-1: Vendor-chosen key identifier prefix
 
@@ -809,3 +810,27 @@ backup would then hold working keys for their sites. Implementor: unaffected.
 6. Personas order when the vendor's convenience and the site owner's exposure conflict.
 
 **Related.** PDR-0033, PDR-0059, design.md Q12, FR-11.
+
+## FR-29: Start the demo site from an Aspire host
+
+**Request.** The person trying the sample starts the demo site with one command, from an Aspire
+host that wraps the sample (Carl, 2026-12-11). Aspire is Carl's constraint. The goal is the
+one-command start only: the dashboard is not a requirement, no database container is added, and
+`run-demo.mjs` is not retired.
+
+**Personas.** Implementor: one familiar command to see the sample running. Vendor: a quicker way
+to show the licensing demo. Site owner, backoffice editor, site visitor: unaffected; the site
+behaves the same.
+
+**Issues to settle.**
+1. What the Aspire start must match from `run-demo.mjs` today: the certificate check, the client
+   build when needed, the https launch profile, and the Debug build that loads
+   `appsettings.Local.json`.
+2. How the two ways to start relate: both documented, which one `samples/README.md` leads with,
+   and whether the `add-sample-package` checks (10.3 to 10.6) must pass under both.
+3. Prerequisites beyond today's for the person running it.
+4. The start works on Windows, macOS and Linux.
+5. New dependencies and a new project under `samples/` need Carl's approval. Confirm the
+   `samples/**` row of the CLAUDE.md ownership table covers the new project.
+
+**Related.** FR-3, `add-sample-package`.
