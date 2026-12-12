@@ -14,7 +14,14 @@ See proposal.md (Why) for motivation. Current state, from `add-sample-package`:
 - `samples/Acme.ContactForm.slnx` holds the package, site and tests; `.github/workflows/sample.yml`
   builds the client, runs `run-demo.test.mjs`, then builds and tests the solution in Release.
 - Constraints: cross-platform (Windows, macOS, Linux); scripts in Node; Aspire is Carl's
-  constraint (FR-29); only the Aspire AppHost SDK is approved as a new dependency (Q4).
+  constraint (FR-29); only the Aspire packages Carl approved may be added (Q4, Q12).
+
+Found while applying (2026-12-11, tasks 3.1 and 3.2 of the first plan): Aspire 17.0.1 marks the
+AppHost SDK and `AddProject<T>` obsolete (Q4); a C# AppHost always needs Aspire's CLI bundle, so
+`dotnet run` on the host runs through the Aspire CLI, and a build with no CLI installed fetches
+it with `dnx aspire.cli@17.0.1 setup` into `~/.aspire` (Q8); the CLI writes
+`aspire.config.json` beside the project; the host's own startup output is shown only when the
+host fails to start. Carl then chose the Aspire host as the only start (Q9).
 
 This change is applied only after `add-sample-package` is archived (Q7), so its
 `sample-demo-site` spec is in `openspec/specs/` when this change's delta is synced.
@@ -22,96 +29,119 @@ This change is applied only after `add-sample-package` is archived (Q7), so its
 ## Bar
 
 **Prototype.** The sample is never published and runs only on a developer's machine; the host
-adds no licensing code. The new prepare-only mode of `run-demo.mjs` has unit tests; the host
-itself is checked by the CI build and by Carl's observed start (Test strategy). No automated
-end-to-end test of the host: that would need Aspire's testing package, a further dependency not
-approved (Q4).
+adds no licensing code. The host is checked by the CI build, by the worker's observed runs, and
+by Carl's observed checks (Test strategy). No automated end-to-end test of the host: that would
+need Aspire's testing package, a further dependency not approved (Q4, Q12). With
+`run-demo.mjs` gone, the pre-check decisions (version comparison, warning text) live in the host
+and are checked by observed runs only.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- The least new code that gives a working demo from a clone: the host reuses `run-demo.mjs`'s
-  client preparation rather than writing its own. Matching `run-demo.mjs` is not a goal (Q5);
-  the certificate warning and the shared address come along because they cost nothing.
+- One start that builds and runs everything: Node and certificate pre-checks, client install and
+  build, then the site (Q9 to Q11).
 - The site project is not changed.
 
 **Non-Goals:**
 - Service defaults, OpenTelemetry, health checks or service discovery in the site.
-- Modelling the client build as an Aspire resource (no JavaScript hosting package; Q4).
+- Reporting a failed client build in the terminal (Q10).
 - A file-based (`apphost.cs`) host.
+- Rebuilding the client only when it is stale: the host installs and builds on every start.
 
 ## Questions settled in this change
 
 | Q | Question | Answer | Records |
 |---|---|---|---|
-| Q1 | How the two starts relate, and which one the README leads with | Both kept; `run-demo.mjs` stays the lead start in "First run"; the Aspire start has its own section. Retiring `run-demo.mjs` would force an Aspire-specific install on anyone who clones (Carl, 2026-12-11) | PDR-0077 |
-| Q2 | The Aspire start command and any new prerequisite | `dotnet run --project samples/Acme.ContactForm.AppHost`; no new prerequisite, no Aspire CLI, no container runtime. The dashboard opens as a side effect and is not a requirement (Carl, 2026-12-11) | PDR-0077 |
-| Q3 | Which checks must pass under the Aspire start | A smaller observed check: starts at the https address with the client built and the demo picker present; Ctrl+C stops the site. The `add-sample-package` checks 10.3 to 10.6 run under `run-demo.mjs` only (Carl, 2026-12-11) | PDR-0077 |
-| Q4 | New dependency and project | Aspire AppHost SDK only, no hosting integration packages; new project `samples/Acme.ContactForm.AppHost`, covered by the `samples/**` ownership row (Carl, 2026-12-11) | ADR-0030 |
-| Q5 | What the Aspire start must match from `run-demo.mjs` (FR-29 issue 1) | Nothing step for step: both are ways to run the demo so people can see how it works. The Aspire start must show the working demo from a clone (pages, backoffice login, dashboard, demo picker) and say what failed when it cannot prepare the site (Carl, 2026-12-11) | PDR-0077 |
-| Q6 | Operating systems (FR-29 issue 4) | Windows, macOS and Linux, as for the rest of the sample; no OS-specific code in the host (project constraint) | PDR-0077, ADR-0030 |
-| Q7 | When the change is applied | Proposed now; applied after `add-sample-package` is archived (Carl, 2026-12-11) | none |
+| Q1 | How the Aspire start relates to `run-demo.mjs` | First: both kept, `run-demo.mjs` leading (Carl, 2026-12-11). Replaced by Q9 | PDR-0077 (superseded) |
+| Q2 | The Aspire start command and any new prerequisite | `dotnet run --project samples/Acme.ContactForm.AppHost`; no new prerequisite to install by hand, no container runtime. The dashboard opens as a side effect and is not a requirement (Carl, 2026-12-11; Q8 for Aspire's tooling) | PDR-0078 |
+| Q3 | Which checks must pass under the Aspire start | First: a smaller check (Carl, 2026-12-11). Replaced by Q11 | PDR-0077 (superseded) |
+| Q4 | New dependencies and project | `Aspire.Hosting.AppHost` and `Aspire.Hosting.Dotnet` 17.0.1 (Carl, 2026-12-11; first approved as the AppHost SDK only, revised the same day when the 17.0.1 check found `Aspire.AppHost.Sdk` obsolete, warning ASPIRE012, and `AddProject<T>` obsolete in favour of `AddDotnetProject`); `Aspire.Hosting.JavaScript` added by Q12; new project `samples/Acme.ContactForm.AppHost`, covered by the `samples/**` ownership row | ADR-0031 |
+| Q5 | What the Aspire start must match from `run-demo.mjs` (FR-29 issue 1) | First: nothing step for step (Carl, 2026-12-11). With `run-demo.mjs` retired, the host keeps its two pre-checks (Q10) and builds the client (Q9) | PDR-0078 |
+| Q6 | Operating systems (FR-29 issue 4) | Windows, macOS and Linux, as for the rest of the sample; no OS-specific code in the host (project constraint) | PDR-0078, ADR-0031 |
+| Q7 | When the change is applied | Proposed on 2026-12-11; applied after `add-sample-package` is archived (Carl, 2026-12-11) | none |
+| Q8 | Aspire 17 fetches its own CLI on first build; does that break "no Aspire CLI"? | Accepted: nothing to install by hand; the first build, locally and in CI, fetches Aspire's tooling (Carl, 2026-12-12) | PDR-0078, ADR-0031 |
+| Q9 | Keep `run-demo.mjs`? | No: the Aspire host is the only start and does all the building and running; `run-demo.mjs` and its tests are removed (Carl, 2026-12-12) | PDR-0078, ADR-0031 |
+| Q10 | Failures and pre-checks under the host | A failed client install or build shows in the dashboard; the site is not started; the terminal need not show it. The Node version check (stop) and the certificate check (warn, go on) are kept with the same messages (Carl, 2026-12-12) | PDR-0078 |
+| Q11 | Which manual checks run under Aspire | The full checks, including `add-sample-package` tasks 10.3 to 10.6 (Carl, 2026-12-12) | PDR-0078 |
+| Q12 | How the host installs and builds the client | `Aspire.Hosting.JavaScript` 17.0.1 (Carl, 2026-12-12) | ADR-0031 |
 
 ## Decisions
 
-### Host project (ADR-0030)
+### Host project (ADR-0031)
 
 - `samples/Acme.ContactForm.AppHost/Acme.ContactForm.AppHost.csproj` with
-  `Sdk="Aspire.AppHost.Sdk/17.0.1"` (current stable on 2026-12-11; pinned exactly, net10.0),
-  a project reference to `Acme.ContactForm.Site`, and no `PackageReference`. Added to
-  `samples/Acme.ContactForm.slnx`. Inherits `samples/Directory.Build.props` (not packable;
-  warnings as errors with the NU190x advisory exception).
-- Scaffolded from the `aspire-apphost` template of `Aspire.ProjectTemplates` 17.0.1 installed in
-  a temporary template hive (as `add-sample-package` task 2.2 did for Umbraco), then trimmed.
-  Its own `Properties/launchSettings.json` keeps only an `https` profile for the dashboard; no
-  `ASPIRE_ALLOW_UNSECURED_TRANSPORT`.
-- Alternatives (ADR-0030): a file-based `apphost.cs` (cannot be in the `.slnx`, so CI would
-  not build it without a new step); `aspire run` as the documented command (needs the Aspire
-  CLI, rejected in Q2).
+  `Sdk="Microsoft.NET.Sdk"`, net10.0 (inherited), and three `PackageReference` items pinned
+  exactly at 17.0.1 (current stable on 2026-12-11): `Aspire.Hosting.AppHost`,
+  `Aspire.Hosting.Dotnet` and `Aspire.Hosting.JavaScript`. No project reference to the site
+  (`AddDotnetProject` takes its path). Added to `samples/Acme.ContactForm.slnx`. Inherits
+  `samples/Directory.Build.props` (not packable; warnings as errors with the NU190x advisory
+  exception).
+- Scaffolded from the `aspire-apphost` template of `Aspire.ProjectTemplates` 17.0.1 in a
+  temporary template hive, trimmed to one `https` launch profile for the dashboard; no
+  `ASPIRE_ALLOW_UNSECURED_TRANSPORT`. The host code is in `AppHost.cs` (the template's name).
+- `aspire.config.json`, which the Aspire CLI writes beside the project on the first run, is
+  committed as the CLI writes it, so a run leaves the working tree clean.
+- Alternatives (ADR-0031): `Aspire.AppHost.Sdk` with `AddProject<T>` (obsolete in 17.0.1); a
+  file-based `apphost.cs` (cannot be in the `.slnx`, so CI would not build it without a new
+  step).
 
-### Preparing the site: reuse `run-demo.mjs` (ADR-0030)
+### Pre-checks (ADR-0031)
 
-- `run-demo.mjs` gains a `--prepare` argument: run every step up to and including the
-  certificate check, then exit 0 instead of starting the site. With no argument it behaves as
-  today. The argument decision is an exported, unit-tested function.
-- The host's `Program.cs` runs `node <samples>/run-demo.mjs --prepare` synchronously (path from
-  `builder.AppHostDirectory`), with its output going to the host's terminal, before it builds
-  the app model. A non-zero exit, or `node` not found, stops the host with exit code 1 and a
-  one-line message naming the failed step; the site is not started.
-- Why: a fresh clone has no client bundle, and without it the dashboard and picker are missing;
-  `run-demo.mjs` already has a tested "build when needed" rule and handles `npm` on Windows, so
-  reusing it is less code than any alternative. Failures appear in the terminal the person is
-  watching (spec "Site cannot be prepared"). The certificate check comes with it.
-- Alternatives (ADR-0030): an Aspire executable resource with `WaitForCompletion` (output only
-  in the dashboard; the warning is missed; Windows `npm.cmd` handling to repeat); the JavaScript
-  hosting package (not approved, Q4; models a dev server, not a one-off build); an MSBuild
-  target in the host project (runs at build time, so also in CI and on every IDE build; needs
-  Node during every build).
+- At the top of `AppHost.cs`, before the app model is built:
+  - **Node**: run `node --version`; when `node` cannot be started, or the version is older than
+    24.13, write `Node 24.13 or newer is required (this is <version or "not found">).` to
+    stderr and exit 1. The site is not started.
+  - **Certificate**: run `dotnet dev-certs https --check --trust`; on a non-zero exit, or when
+    it cannot run, write the warning `run-demo.mjs` printed, with its last sentence kept as
+    "Starting the site anyway.":
+    `The .NET development certificate is not trusted, so the browser may warn about
+    https://localhost:44365.` / `Trust it once with: dotnet dev-certs https --trust` /
+    `See "Trust the development certificate" in samples/README.md. Starting the site anyway.`
+    Then go on.
+- Both run with `Process` (no shell, no output redirection except to read `node --version`), so
+  nothing is OS-specific.
+- Where the warning shows: the Aspire CLI shows the host's startup output only when the host
+  fails to start. The warning is therefore also written through the host's logger (or another
+  channel the worker finds) so it appears in the terminal or the dashboard on a successful
+  start. The worker confirms where it appears and stops and reports if it appears nowhere.
 
-### Running the site (ADR-0030)
+### Building the client (ADR-0031)
 
-- `AddProject<Projects.Acme_ContactForm_Site>("site", launchProfileName: "https")`, so the
-  environment variables and URLs come from the same profile `run-demo.mjs` uses.
-- Both endpoints from the profile (`https` 44365, `http` 15329) set to not proxied, so the site
-  itself listens on the ports the README already uses (including its Swagger steps). Not
-  required by the spec; chosen because it is one line and keeps every documented address valid.
-  With proxying the site would listen on random ports behind Aspire's proxy, and
-  `UseHttpsRedirection()` would send the plain address to the internal https port.
-- Whatever configuration and working directory Aspire uses for the site is accepted (Q5); with
-  `dotnet run` these are expected to be Debug and the site project folder, as under
-  `run-demo.mjs`, but the spec does not require it.
+- `builder.AddJavaScriptApp("client", <Client folder>, "build").WithNpm(install: true,
+  installCommand: "ci")`: an installer resource runs `npm ci`, then the `client` resource runs
+  `npm run build` once and exits. The site waits for it with `WaitForCompletion(client)`, so it
+  starts only after a successful build; on a failure the site is not started and both
+  resources' logs are in the dashboard (Q10).
+- `npm ci` on every start, not `npm install`: it never rewrites `package-lock.json`, so a run
+  leaves the working tree clean, and it installs what CI installs. It costs a reinstall on each
+  start; the worker records the time.
+- The JavaScript package handles `npm.cmd` on Windows.
+
+### Running the site (ADR-0031)
+
+- `AddDotnetProject("site", "../Acme.ContactForm.Site/Acme.ContactForm.Site.csproj", o =>
+  o.LaunchProfileName = "https")` (a relative path is resolved from the AppHost directory), so
+  the environment variables and URLs come from the site's `https` profile.
+- Both endpoints from the profile (`https` 44365, `http` 15329; names confirmed in the first
+  plan's task 3.2 run) set to not proxied, so the site itself listens on the ports the README
+  uses, and `UseHttpsRedirection()` sends the plain address to 44365.
 - No change to the site project: Aspire's injected telemetry variables are ignored by a site
   that does not configure OpenTelemetry.
 
-### Documentation and CI
+### Retiring `run-demo.mjs`
 
-- `samples/README.md`: "Prerequisites" and "First run" unchanged; a new section "Start with
-  Aspire" after "First run": the command, no extra prerequisite, the address to browse to, that
-  the Aspire dashboard opens alongside (its login link is printed in the terminal) and is not
-  needed, Ctrl+C stops both, and only one start at a time (same ports).
-- `.github/workflows/sample.yml`: no change expected. The existing
-  `dotnet build samples/Acme.ContactForm.slnx -c Release` builds the host; the workflow's path
-  filter already covers `samples/**`. A worker confirms this by a CI-equivalent local run.
+- `samples/run-demo.mjs` and `samples/run-demo.test.mjs` are deleted, including the
+  `--prepare` mode and the entry-guard fix made earlier in this change.
+- `.github/workflows/sample.yml`: the "Demo runner tests" step is removed; the client install
+  and build steps stay (the Release build packs the bundle). The solution build now builds the
+  host and, on a runner with no Aspire CLI, fetches it (Q8).
+- `samples/README.md`: "First run" gives the Aspire start: the command, prerequisites, that the
+  first build downloads Aspire's tooling into the user folder, the certificate step, the
+  address, the dashboard (its login link is in the terminal; not needed), Ctrl+C to stop. Every
+  other mention of `run-demo.mjs` (the certificate section, `Client/`, the demo setting) is
+  rewritten for the host.
+- `docs/development.md`: the sample section and its CI step list follow; the client generator
+  step starts the site with the host or with `dotnet run` on the site's `https` profile.
 
 ## Test strategy
 
@@ -119,34 +149,35 @@ Prototype bar (Bar).
 
 | Level | What | How |
 |---|---|---|
-| Unit | Argument decision: no argument starts the site; `--prepare` prepares only; an unknown argument is refused with a usage line | `node --test samples/run-demo.test.mjs` |
 | Build | Host builds with warnings as errors in Debug and Release; sample solution and tests unchanged otherwise; root solution unchanged | `dotnet build samples/Acme.ContactForm.slnx` (and `-c Release`); `dotnet build Umbraco.Community.Licensing.slnx`; CI `sample.yml` |
-| Observed | Host start on macOS from a fresh copy of the working tree with no client bundle: Home and Contact pages, backoffice login, licensing dashboard and demo picker, Ctrl+C stops the site; `node samples/run-demo.mjs` unchanged; README section read | Carl, recorded in tasks.md section 4 |
+| Observed (worker) | From the repo root with no `node_modules` and no bundle: client installed and built, then the site; 307 from the plain address; Home page; Ctrl+C (SIGINT to the process group) stops all; invalid `package.json`: client failed, site not started; a fake `node` reporting v20: exit 1 with the message; a failing certificate check (temporary local edit, reverted): warning shown and site started | Worker runs in task 2.2 |
+| Observed (Carl) | macOS fresh copy: pages, backoffice login, dashboard and picker, stop; `add-sample-package` checks 10.3 to 10.6 under the host; CI green on the pushed branch; README read | tasks.md section 4 |
 
-Windows and Linux: the host has no OS-specific code, `run-demo.mjs` is already cross-platform,
-and CI builds the host on Linux. A start on Windows and Linux is not observed in this change
-(same as `add-sample-package`); Carl may add it.
+Windows and Linux: the host has no OS-specific code and CI builds it on Linux. A start on
+Windows and Linux is not observed in this change; Carl may add it.
 
-Validation for worker blocks: `node --test samples/run-demo.test.mjs`,
-`dotnet build samples/Acme.ContactForm.slnx`, `dotnet test --solution samples/Acme.ContactForm.slnx`;
-the host block also starts the host and checks with `curl`: `curl -sI http://localhost:15329/`
-answers 307 to `https://localhost:44365/`, and `curl -sk https://localhost:44365/` returns the
-Home page; then stops it.
+Validation for worker blocks: `dotnet build samples/Acme.ContactForm.slnx`,
+`dotnet test --solution samples/Acme.ContactForm.slnx`.
 
 ## Risks / Trade-offs
 
-- [Aspire 17 API differs from the names used here (`AddProject` with `launchProfileName`,
-  endpoint `IsProxied`, `AppHostDirectory`)] → the worker checks them against the 17.0.1
-  package before writing code and stops and reports on any difference.
-- [The dashboard's own https endpoint needs the development certificate] → the same one-time
-  trust step covers it; documented in the new README section.
-- [Both starts run at once] → the second fails on the taken port; the README says one at a
-  time.
-- [The prepare step adds a few seconds to each host start] → only the up-to-date check runs
-  when the bundle is current.
-- [Aspire releases often] → the SDK version is pinned; an upgrade is a deliberate change.
+- [Aspire 17 API differs from the names used here (`AddJavaScriptApp` path resolution,
+  `WithNpm` `installCommand`, `WaitForCompletion` on a JavaScript resource, the run script
+  exiting being treated as completion)] → the worker checks them against the 17.0.1 packages
+  before writing code, and stops and reports on any difference.
+- [The certificate warning hidden on a successful start] → written to a channel that shows
+  (Pre-checks); the worker stops and reports if none does.
+- [Environment variables set in the terminal may not reach the site under the host (the README's
+  "turn the demo off for one run")] → the worker checks; if they do not, it stops and reports.
+- [First build needs network for Aspire's tooling; CI too] → accepted (Q8); Carl confirms CI on
+  the pushed branch.
+- [`npm ci` on every start is slower than run-demo's "build when stale"] → accepted for one
+  simple path; the worker records the time.
+- [Aspire releases often] → all three package versions are pinned; an upgrade is a deliberate
+  change.
 
 ## Migration Plan
 
-None: a new, additive start. Rollback: delete `samples/Acme.ContactForm.AppHost`, its `.slnx`
-line, the `--prepare` mode and the README section.
+Developers who used `node samples/run-demo.mjs` use
+`dotnet run --project samples/Acme.ContactForm.AppHost`. Rollback: restore `run-demo.mjs`, its
+tests and the CI step from git, and delete the host project and its `.slnx` line.

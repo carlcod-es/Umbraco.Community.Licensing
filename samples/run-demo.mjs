@@ -1,11 +1,12 @@
 // One command to run the Acme Contact Form demo site from a clone:
 //   node samples/run-demo.mjs
 // Installs and builds the backoffice client when needed, then starts the Umbraco site.
+// `--prepare` does the same checks and build but exits without starting the site (used by the Aspire host).
 // Node built-ins only.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const samplesDir = path.dirname(fileURLToPath(import.meta.url));
 const clientDir = path.join(samplesDir, 'Acme.ContactForm', 'Client');
@@ -90,6 +91,16 @@ export function certFailureMessage(status) {
   ].join('\n');
 }
 
+export const USAGE = 'Usage: node samples/run-demo.mjs [--prepare]';
+
+// Decides what to do from the command-line arguments (process.argv.slice(2)).
+// No argument starts the site; `--prepare` only prepares it; anything else is an error carrying the usage line.
+export function parseMode(argv) {
+  if (argv.length === 0) return { mode: 'start' };
+  if (argv.length === 1 && argv[0] === '--prepare') return { mode: 'prepare' };
+  return { error: USAGE };
+}
+
 function run(command, args, cwd) {
   const plan = spawnPlan(command, args);
   const result = spawnSync(plan.command, plan.args, { cwd, stdio: 'inherit', ...plan.options });
@@ -100,6 +111,12 @@ function run(command, args, cwd) {
 }
 
 function main() {
+  const parsed = parseMode(process.argv.slice(2));
+  if (parsed.error) {
+    console.error(parsed.error);
+    process.exit(1);
+  }
+
   if (!nodeVersionOk()) {
     console.error(`Node ${MIN_NODE.join('.')} or newer is required (this is ${process.versions.node}).`);
     process.exit(1);
@@ -121,6 +138,11 @@ function main() {
   const warning = certFailureMessage(check.error ? 1 : check.status);
   if (warning) console.warn(warning);
 
+  if (parsed.mode === 'prepare') {
+    console.log('Preparation done; not starting the site.');
+    process.exit(0);
+  }
+
   console.log('Starting the demo site (dotnet run)...');
   const site = spawn('dotnet', siteStartArgs(), { stdio: 'inherit' });
   // Ctrl+C reaches the dotnet child through the terminal too; forward it for other senders.
@@ -132,4 +154,13 @@ function main() {
   site.on('exit', (code, signal) => process.exit(code ?? (signal ? 130 : 1)));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main();
+// Real paths, so a symlinked path or a differently-cased Windows path still runs main().
+function isEntryPoint() {
+  try {
+    return Boolean(process.argv[1]) && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isEntryPoint()) main();

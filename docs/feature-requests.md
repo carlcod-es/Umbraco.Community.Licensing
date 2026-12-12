@@ -35,7 +35,7 @@ Cite as FR-N.
 | FR-26 | Shop integration: licenses issued and renewed on purchase | Carl, 2026-11-08 (`add-vendor-tool` explore) | Open; after FR-24, FR-22. Reopens PDR-0030, PDR-0031, PDR-0032, PDR-0033, PDR-0039 |
 | FR-27 | Ctrl+C cancels the current action in the vendor tool | Carl, 2026-11-08 (`add-vendor-tool` update) | Open. `/cancel` stays (design.md Q61, ADR-0020) |
 | FR-28 | Show a previously issued key string again | Carl, 2026-11-11 (`add-vendor-tool` apply) | Open; after `add-vendor-tool`. Reverses PDR-0033 (key strings not stored) |
-| FR-29 | Start the demo site from an Aspire host | Carl, 2026-12-11 | Taken up by `add-sample-aspire-host` (design.md Q1 to Q6); applied after `add-sample-package` is archived |
+| FR-29 | Start the demo site from an Aspire host | Carl, 2026-12-11 | Taken up by `add-sample-aspire-host` (design.md Q1 to Q12); the Aspire host became the only start and `run-demo.mjs` is retired (Carl, 2026-12-12) |
 
 ## FR-1: Vendor-chosen key identifier prefix
 

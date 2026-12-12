@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { certCheckArgs, certFailureMessage, needsBuild, nodeVersionOk, siteStartArgs, spawnPlan } from './run-demo.mjs';
+import { USAGE, certCheckArgs, certFailureMessage, needsBuild, nodeVersionOk, parseMode, siteStartArgs, spawnPlan } from './run-demo.mjs';
 
 const temps = [];
 after(() => {
@@ -109,4 +109,19 @@ test('certificate check failing prints the trust command and the README section'
   assert.match(message, /dotnet dev-certs https --trust/);
   assert.match(message, /Trust the development certificate/);
   assert.match(message, /Starting the site anyway/);
+});
+
+test('no argument starts the site', () => {
+  assert.deepEqual(parseMode([]), { mode: 'start' });
+});
+
+test('--prepare prepares without starting the site', () => {
+  assert.deepEqual(parseMode(['--prepare']), { mode: 'prepare' });
+});
+
+test('an unknown argument, or more than one, is refused with the usage line', () => {
+  assert.deepEqual(parseMode(['--bogus']), { error: USAGE });
+  assert.deepEqual(parseMode(['--prepare', '--prepare']), { error: USAGE });
+  assert.match(USAGE, /^Usage: .*--prepare/);
+  assert.equal(USAGE.includes('\n'), false);
 });

@@ -1,6 +1,6 @@
 # ADR-0029: Sample demo site served over HTTPS, with Home and Contact pages
 
-- Status: Decided
+- Status: Amended by ADR-0031
 - Date: 2026-11-16
 - Source: `add-sample-package` design.md Q27 (from Q25, Q26)
 

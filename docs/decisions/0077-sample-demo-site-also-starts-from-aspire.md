@@ -1,6 +1,6 @@
 # PDR-0077: The sample demo site also starts from an Aspire host
 
-- Status: Decided
+- Status: Superseded by PDR-0078
 - Date: 2026-12-11
 - Source: `add-sample-aspire-host` design.md Q1, Q2, Q3, Q5, Q6 (from FR-29). Amends PDR-0070.
 - Personas: implementor and vendor (a familiar one-command start through an Aspire host, as well
