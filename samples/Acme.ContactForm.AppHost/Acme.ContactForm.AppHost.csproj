@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>e9825be1-cb81-49d7-989f-35f691aa2d02</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.JavaScript" Version="17.0.2" />
+    <!-- Not used directly: lifts Aspire's transitive version for GHSA-r5w3-c3gf-w53h. Remove once Aspire brings in a patched version. -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+  </ItemGroup>
+
+</Project>

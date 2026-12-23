@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Acme.ContactForm.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="[4.0.1]" />
+    <!-- Not used directly: lifts Umbraco's transitive version for GHSA-47j5-f64q-w7xc and GHSA-fq9x-gv3c-8fxr. Remove once Umbraco brings in a patched version. -->
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Acme.ContactForm\Acme.ContactForm.csproj" />
+  </ItemGroup>
+
+</Project>
