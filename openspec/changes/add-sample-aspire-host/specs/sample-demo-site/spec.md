@@ -39,12 +39,10 @@ start the site, and SHALL show the failed step and its output in the host's dash
 - **THEN** the demo site is not started, and the host's dashboard shows the failed step as failed
   with its output
 
-### Requirement: Host start checks Node and the certificate
-Before it starts anything, the host start SHALL check the installed Node version and SHALL check
-that the local development certificate is trusted. A Node version older than the sample
-documents SHALL stop the host start with a message naming the version needed. An untrusted
-certificate SHALL give a warning that names the trust command and the sample documentation
-section for it, and the host start SHALL go on.
+### Requirement: Host start checks Node
+Before it starts anything, the host start SHALL check the installed Node version. A Node version
+older than the sample documents, or no Node, SHALL stop the host start with a message naming the
+version needed.
 
 #### Scenario: Node too old
 - **WHEN** the developer runs the host start with a Node version older than the sample documents,
@@ -52,9 +50,15 @@ section for it, and the host start SHALL go on.
 - **THEN** the host start stops before starting the site, with a message naming the Node version
   needed
 
+### Requirement: Host start checks the certificate
+The host start's own tooling MAY create and trust the local development certificate. The host
+start SHALL then check that the certificate is trusted. When it is not, the host start SHALL go
+on, with a warning in the terminal or the host's dashboard that names the trust command and the
+sample documentation section for it.
+
 #### Scenario: Certificate not trusted
-- **WHEN** the developer runs the host start without having trusted the local development
-  certificate
+- **WHEN** the developer runs the host start and the local development certificate is still
+  untrusted when the host checks it (trusting it was declined or failed)
 - **THEN** a warning names the trust command and the sample documentation section for it, and the
   demo site still starts
 
@@ -68,6 +72,7 @@ Stopping the host start from the terminal it was started in SHALL stop the demo 
 ### Requirement: Host start documented
 The sample documentation SHALL describe the host start in its first-run instructions: its
 command, the prerequisites, that its first build downloads its own tooling, the certificate step,
+that the start may itself create and trust the certificate and on which systems it asks first,
 the address to browse to, how to stop it, and that a dashboard opens alongside and is not needed
 to use the demo.
 

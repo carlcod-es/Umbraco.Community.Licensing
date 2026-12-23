@@ -28,6 +28,9 @@ Carl 2026-12-11). It builds on that change's `sample-demo-site` requirements.
 - **The host keeps the two pre-checks** `run-demo.mjs` had (Carl, 2026-12-12): a Node version
   that is too old stops the start with a message naming the version needed; an untrusted
   development certificate gives a warning naming the trust command, and the start goes on.
+- **The start may trust the certificate itself** (Carl, 2026-12-16): Aspire's tooling creates and
+  trusts the development certificate before our check, asking first on Windows and macOS but not
+  on Linux. Accepted and documented; our warning is the fallback.
 - **The Aspire dashboard** opens alongside; the README mentions it, and nothing in the demo
   needs it. Ctrl+C in the terminal stops the host and the site.
 - **Full checks under Aspire**: Carl's observed checks run under the Aspire start, including
@@ -59,7 +62,9 @@ None.
   Covered by the `samples/**` row of the CLAUDE.md ownership table (worker-backend).
 - **New dependencies** (Carl, 2026-12-11 and 2026-12-12; sample-only, never in the library or
   any package): `Aspire.Hosting.AppHost`, `Aspire.Hosting.Dotnet` and
-  `Aspire.Hosting.JavaScript`, all 17.0.1. Aspire's tooling is fetched on first build.
+  `Aspire.Hosting.JavaScript`, all 17.0.2 (17.0.1 until 2026-12-23,
+  task 3.5). Aspire's tooling is fetched on first build. Advisory pins (Carl, 2026-12-23, task
+  3.6): `YamlDotNet`, `Microsoft.Bcl.Cryptography`, `Microsoft.Extensions.Identity.Core`.
 - **Removed**: `samples/run-demo.mjs` and `samples/run-demo.test.mjs`.
 - **`samples/README.md`**: "First run" rewritten for the Aspire start.
 - **`docs/development.md`**: its sample section updated.
@@ -67,6 +72,7 @@ None.
   build includes the host, and fetches Aspire's tooling.
 - **Records**: PDR-0078 (supersedes PDR-0077; amends PDR-0070), ADR-0031 (supersedes ADR-0030;
   amends ADR-0029). `docs/feature-requests.md` FR-29 status row names this change.
-- Unchanged: the library, the site project, the package project, the release.
+- Unchanged: the library, the release, and the code of the site and package projects (their
+  package references change in tasks 3.5 and 3.6).
 - Personas: implementor and vendor get a familiar one-command start; site owner, backoffice
   editor and site visitor are unaffected (the sample is never published).

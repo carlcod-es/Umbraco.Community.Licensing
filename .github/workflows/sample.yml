@@ -43,8 +43,6 @@ jobs:
       - name: Client build
         working-directory: samples/Acme.ContactForm/Client
         run: npm run build
-      - name: Demo runner tests
-        run: node --test samples/run-demo.test.mjs
       - name: Build
         run: dotnet build samples/Acme.ContactForm.slnx -c Release
       - name: Test

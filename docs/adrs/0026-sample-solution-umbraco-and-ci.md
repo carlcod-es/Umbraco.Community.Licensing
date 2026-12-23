@@ -18,6 +18,13 @@
   `vite` 7.3.8, `typescript` 5.9.3, `@hey-api/openapi-ts` 0.99.0, `chalk` 5.6.2, `cross-env`
   10.1.0, `node-fetch` 3.3.2. The 17.8.1 template needed
   none of the hey-api patches.
+- Version update (Carl, 2026-12-23): all referenced `Umbraco.Cms*` packages above to `17.9.0` exact and
+  `@umbraco-cms/backoffice` to `~17.9.0`, the latest 17.x. The versions above and below are those
+  at scaffold.
+- Advisory pins (Carl, 2026-12-23): `Microsoft.Bcl.Cryptography` `10.0.16` in the package project
+  (GHSA-jhxf-6qff-p2jg) and `Microsoft.Extensions.Identity.Core` `10.0.16` in the tests
+  (GHSA-47j5-f64q-w7xc, GHSA-fq9x-gv3c-8fxr). Not used directly: Umbraco 17.9.0 brings in
+  vulnerable versions. Remove each once Umbraco brings in a patched version.
 - Date: 2026-11-13
 - Source: `add-sample-package` design.md Q2, Q4, Q19, Q20
 
@@ -32,7 +39,9 @@ which the root `TreatWarningsAsErrors` would turn into failures.
 ## Decision
 
 - **Own solution** `samples/Acme.ContactForm.slnx`; the root solution and `release.yml` are
-  unchanged. Every sample project has `IsPackable=false`.
+  unchanged. Every sample project has `IsPackable=false`. The sample solution also lists the
+  library project (2026-12-23): a referenced project missing from the solution builds in Debug
+  even with `-c Release`. The library is packable, so never run `dotnet pack` on this solution.
 - **`samples/Directory.Build.props`** imports the root props and adds only `WarningsNotAsErrors`
   NU1901 to NU1904.
 - **Project reference** from the sample package to `src/Umbraco.Community.Licensing` (Carl,

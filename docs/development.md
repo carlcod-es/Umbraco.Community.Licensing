@@ -107,9 +107,11 @@ has its own solution, `samples/Acme.ContactForm.slnx`, and the root solution doe
 It references the library as a project, so a library change that breaks it shows up at once.
 It is never released. What it shows and what to copy: [`samples/README.md`](../samples/README.md).
 
-It needs Node.js **24.13 or later** for its backoffice client and `samples/run-demo.mjs`, as well
-as the .NET 10 SDK. Check with `node --version`. If you manage Node.js versions with a version
-manager, switch to 24 before running these commands.
+It needs Node.js **24.13 or later** for its backoffice client, as well as the .NET 10 SDK. Check
+with `node --version`. If you manage Node.js versions with a version manager, switch to 24 before
+running these commands. The demo site starts from an Aspire host; the first build of the sample
+downloads Aspire's own tooling into `~/.aspire`, so it needs network access, and there is nothing
+else to install.
 
 ### Run the demo site
 
@@ -120,17 +122,18 @@ dotnet dev-certs https --trust
 ```
 
 On Linux this does not cover every browser and tool; see
-[`samples/README.md`](../samples/README.md#trust-the-development-certificate). Then, from the
-repository root:
+[`samples/README.md`](../samples/README.md#trust-the-development-certificate). If you skip this
+step, the start below creates and trusts the certificate itself: Windows and macOS ask you to
+confirm, Linux does not ask. Then, from the repository root:
 
 ```
-node samples/run-demo.mjs
+dotnet run --project samples/Acme.ContactForm.AppHost
 ```
 
-It installs and builds the client when needed, checks the certificate (if it is not trusted, it
-prints the trust command and starts anyway), then starts the site on its `https` launch profile
-at <https://localhost:44365>. The plain address <http://localhost:15329> forwards there. The demo
-administrator login and what to try are in
+It checks the Node.js version and the certificate, installs and builds the client on every start,
+then starts the site on its `https` launch profile at <https://localhost:44365>. The plain address
+<http://localhost:15329> forwards there. If the client cannot be built, the site does not start, and
+the Aspire dashboard shows why; its login link is in the terminal. Ctrl+C stops everything. The demo administrator login and what to try are in
 [`samples/README.md`](../samples/README.md#first-run).
 
 ### Build and test, as CI does
@@ -144,7 +147,6 @@ cd samples/Acme.ContactForm/Client
 npm ci
 npm run build
 cd ../../..
-node --test samples/run-demo.test.mjs
 dotnet build samples/Acme.ContactForm.slnx -c Release
 dotnet test --solution samples/Acme.ContactForm.slnx -c Release --no-build
 ```
@@ -158,9 +160,8 @@ the demo signing keys ([`samples/README.md`](../samples/README.md#demo-keys)).
 committed. CI does not regenerate it, so regenerate it after any change to a sample controller or
 response type:
 
-1. Start the site on its `https` profile, which serves <https://localhost:44365>:
-   `node samples/run-demo.mjs`, or
-   `dotnet run --project samples/Acme.ContactForm.Site --launch-profile https`.
+1. Start the site, which serves <https://localhost:44365>:
+   `dotnet run --project samples/Acme.ContactForm.AppHost`.
 2. In another terminal, in `samples/Acme.ContactForm/Client`, run `npm run generate-client`.
 
 The generator reads

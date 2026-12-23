@@ -1,8 +1,8 @@
 # PDR-0078: The Aspire host is the only start of the demo site
 
 - Status: Decided
-- Date: 2026-12-12
-- Source: `add-sample-aspire-host` design.md Q8 to Q12 (raised in task 3.2). Supersedes PDR-0077.
+- Date: 2026-12-12; certificate trust added 2026-12-16
+- Source: `add-sample-aspire-host` design.md Q8 to Q13 (raised in task 3.2; Q13 in section 2 review). Supersedes PDR-0077.
   Amends PDR-0070.
 - Personas: implementor and vendor (a familiar one-command start, nothing to install by hand).
   Site owner (primary), backoffice editor, site visitor: unaffected; the sample is never
@@ -30,6 +30,12 @@ with nothing to install by hand. With that cost gone, Carl chose one start.
 - **Pre-checks kept** (Carl, 2026-12-12): a Node version older than 24.13, or no Node, stops the
   start with a message naming the version needed; an untrusted certificate gives the same
   warning as before (the trust command and the README section), and the start goes on.
+- **The start may trust the certificate** (Carl, 2026-12-16): before the check above, Aspire's
+  own tooling creates the development certificate if there is none, and trusts it if it is not
+  trusted. Windows and macOS ask the developer to confirm; Linux does not ask. This is accepted,
+  and the README says it plainly. Trusting the certificate by hand first stays the documented
+  step, because it avoids the prompt. The warning is the fallback for when trusting was declined
+  or failed; it shows in the site's log in the Aspire dashboard.
 - **The Aspire dashboard** opens alongside; the README mentions it, and nothing in the demo
   needs it. Ctrl+C in the terminal stops the host and the site.
 - **Operating systems**: Windows, macOS and Linux, as for the rest of the sample.
@@ -55,6 +61,7 @@ with nothing to install by hand. With that cost gone, Carl chose one start.
 | Pin an older Aspire release that runs without its own tooling | An older line, for a sample meant to show a current setup (Carl, 2026-12-12) |
 | Show a failed client build in the terminal | More custom code; the dashboard is enough (Carl, 2026-12-12) |
 | Drop the Node and certificate pre-checks | Developers lose the early, plain messages (Carl, 2026-12-12) |
+| Stop Aspire from trusting the certificate, and only warn | Cannot be done on Linux; also turns off Aspire's other prompts; it is the same trust the README already asks for (Carl, 2026-12-16) |
 | Smaller check under Aspire only | The Aspire start is now the only one; the `add-sample-package` checks were never run (Carl, 2026-12-12) |
 | Add a database container or telemetry | Out of FR-29's goal; adds prerequisites (a container runtime) or site changes |
 
@@ -64,6 +71,8 @@ with nothing to install by hand. With that cost gone, Carl chose one start.
 - The first build of the sample needs network access to fetch Aspire's tooling, on a
   developer's machine and in the automated checks; the developer's user folder gains Aspire's
   tooling folder.
+- Starting the demo can change which certificates the developer's machine trusts. The prompt and
+  the Linux behaviour are read from Aspire's 17.0.1 source, not observed.
 - The Aspire host is built with the sample on every change, so it cannot break unnoticed.
 - Windows and Linux starts are covered by design and the Linux CI build, not by an observed
   start in this change.

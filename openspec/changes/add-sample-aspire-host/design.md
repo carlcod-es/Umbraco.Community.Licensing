@@ -14,7 +14,8 @@ See proposal.md (Why) for motivation. Current state, from `add-sample-package`:
 - `samples/Acme.ContactForm.slnx` holds the package, site and tests; `.github/workflows/sample.yml`
   builds the client, runs `run-demo.test.mjs`, then builds and tests the solution in Release.
 - Constraints: cross-platform (Windows, macOS, Linux); scripts in Node; Aspire is Carl's
-  constraint (FR-29); only the Aspire packages Carl approved may be added (Q4, Q12).
+  constraint (FR-29); only the Aspire packages Carl approved may be added (Q4, Q12),
+  plus the advisory pins of task 3.6.
 
 Found while applying (2026-12-11, tasks 3.1 and 3.2 of the first plan): Aspire 17.0.1 marks the
 AppHost SDK and `AddProject<T>` obsolete (Q4); a C# AppHost always needs Aspire's CLI bundle, so
@@ -40,7 +41,7 @@ and are checked by observed runs only.
 **Goals:**
 - One start that builds and runs everything: Node and certificate pre-checks, client install and
   build, then the site (Q9 to Q11).
-- The site project is not changed.
+- The site project is not changed for the host (task 3.5 updates its Umbraco version only).
 
 **Non-Goals:**
 - Service defaults, OpenTelemetry, health checks or service discovery in the site.
@@ -64,6 +65,7 @@ and are checked by observed runs only.
 | Q10 | Failures and pre-checks under the host | A failed client install or build shows in the dashboard; the site is not started; the terminal need not show it. The Node version check (stop) and the certificate check (warn, go on) are kept with the same messages (Carl, 2026-12-12) | PDR-0078 |
 | Q11 | Which manual checks run under Aspire | The full checks, including `add-sample-package` tasks 10.3 to 10.6 (Carl, 2026-12-12) | PDR-0078 |
 | Q12 | How the host installs and builds the client | `Aspire.Hosting.JavaScript` 17.0.1 (Carl, 2026-12-12) | ADR-0031 |
+| Q13 | The Aspire CLI creates and trusts the development certificate before the host's check (found in the section 2 review) | Accepted and documented: Windows and macOS ask first, Linux does not. The host's warning stays as the fallback (Carl, 2026-12-16) | PDR-0078, ADR-0031 |
 
 ## Decisions
 
@@ -71,8 +73,9 @@ and are checked by observed runs only.
 
 - `samples/Acme.ContactForm.AppHost/Acme.ContactForm.AppHost.csproj` with
   `Sdk="Microsoft.NET.Sdk"`, net10.0 (inherited), and three `PackageReference` items pinned
-  exactly at 17.0.1 (current stable on 2026-12-11): `Aspire.Hosting.AppHost`,
-  `Aspire.Hosting.Dotnet` and `Aspire.Hosting.JavaScript`. No project reference to the site
+  exactly at 17.0.2 (17.0.1 until 2026-12-23, task 3.5): `Aspire.Hosting.AppHost`,
+  `Aspire.Hosting.Dotnet` and `Aspire.Hosting.JavaScript`; plus `YamlDotNet` 18.1.2, an advisory
+  pin (task 3.6). No project reference to the site
   (`AddDotnetProject` takes its path). Added to `samples/Acme.ContactForm.slnx`. Inherits
   `samples/Directory.Build.props` (not packable; warnings as errors with the NU190x advisory
   exception).
@@ -98,12 +101,16 @@ and are checked by observed runs only.
     https://localhost:44365.` / `Trust it once with: dotnet dev-certs https --trust` /
     `See "Trust the development certificate" in samples/README.md. Starting the site anyway.`
     Then go on.
-- Both run with `Process` (no shell, no output redirection except to read `node --version`), so
+- Both run with `Process` (no shell; their output is captured, not shown), so
   nothing is OS-specific.
 - Where the warning shows: the Aspire CLI shows the host's startup output only when the host
-  fails to start. The warning is therefore also written through the host's logger (or another
-  channel the worker finds) so it appears in the terminal or the dashboard on a successful
-  start. The worker confirms where it appears and stops and reports if it appears nowhere.
+  fails to start, so the warning is logged to the `site` resource just before it starts, and shows
+  in that resource's console log in the dashboard. When a failed client build keeps the site from
+  starting, the warning does not show; accepted, since there is then no address to browse to.
+- Before either check, the CLI (`dotnet run` goes through `aspire run`) creates the development
+  certificate if there is none and trusts it if it is not trusted (Q13): a prompt on Windows and
+  macOS, none on Linux. The host's check finds an untrusted certificate only when that was
+  declined or failed. Read from the 17.0.1 source (`CertificateService.cs`), not observed.
 
 ### Building the client (ADR-0031)
 
@@ -136,12 +143,14 @@ and are checked by observed runs only.
   and build steps stay (the Release build packs the bundle). The solution build now builds the
   host and, on a runner with no Aspire CLI, fetches it (Q8).
 - `samples/README.md`: "First run" gives the Aspire start: the command, prerequisites, that the
-  first build downloads Aspire's tooling into the user folder, the certificate step, the
+  first build downloads Aspire's tooling into the user folder, the certificate step (by hand first,
+  to avoid a prompt; otherwise the start does it, asking on Windows and macOS but not on Linux;
+  the fallback warning is in the `site` log in the dashboard), the
   address, the dashboard (its login link is in the terminal; not needed), Ctrl+C to stop. Every
   other mention of `run-demo.mjs` (the certificate section, `Client/`, the demo setting) is
   rewritten for the host.
 - `docs/development.md`: the sample section and its CI step list follow; the client generator
-  step starts the site with the host or with `dotnet run` on the site's `https` profile.
+  step starts the site with the host too.
 
 ## Test strategy
 
@@ -151,7 +160,7 @@ Prototype bar (Bar).
 |---|---|---|
 | Build | Host builds with warnings as errors in Debug and Release; sample solution and tests unchanged otherwise; root solution unchanged | `dotnet build samples/Acme.ContactForm.slnx` (and `-c Release`); `dotnet build Umbraco.Community.Licensing.slnx`; CI `sample.yml` |
 | Observed (worker) | From the repo root with no `node_modules` and no bundle: client installed and built, then the site; 307 from the plain address; Home page; Ctrl+C (SIGINT to the process group) stops all; invalid `package.json`: client failed, site not started; a fake `node` reporting v20: exit 1 with the message; a failing certificate check (temporary local edit, reverted): warning shown and site started | Worker runs in task 2.2 |
-| Observed (Carl) | macOS fresh copy: pages, backoffice login, dashboard and picker, stop; `add-sample-package` checks 10.3 to 10.6 under the host; CI green on the pushed branch; README read | tasks.md section 4 |
+| Observed (Carl) | macOS fresh copy: pages, backoffice login, dashboard and picker, stop; `add-sample-package` checks 10.3 to 10.6 under the host; CI green on a pull request to `main`; README read | tasks.md section 4 |
 
 Windows and Linux: the host has no OS-specific code and CI builds it on Linux. A start on
 Windows and Linux is not observed in this change; Carl may add it.
@@ -165,16 +174,18 @@ Validation for worker blocks: `dotnet build samples/Acme.ContactForm.slnx`,
   `WithNpm` `installCommand`, `WaitForCompletion` on a JavaScript resource, the run script
   exiting being treated as completion)] → the worker checks them against the 17.0.1 packages
   before writing code, and stops and reports on any difference.
-- [The certificate warning hidden on a successful start] → written to a channel that shows
-  (Pre-checks); the worker stops and reports if none does.
+- [The start changes certificate trust, without asking on Linux] → accepted and stated in the
+  README (Q13).
+- [The certificate warning hidden on a successful start] → logged to the `site` resource, shown in
+  the dashboard (Pre-checks).
 - [Environment variables set in the terminal may not reach the site under the host (the README's
   "turn the demo off for one run")] → the worker checks; if they do not, it stops and reports.
 - [First build needs network for Aspire's tooling; CI too] → accepted (Q8); Carl confirms CI on
-  the pushed branch.
+  a pull request to `main`.
 - [`npm ci` on every start is slower than run-demo's "build when stale"] → accepted for one
   simple path; the worker records the time.
 - [Aspire releases often] → all three package versions are pinned; an upgrade is a deliberate
-  change.
+  change, and re-checks the `YamlDotNet` pin.
 
 ## Migration Plan
 
